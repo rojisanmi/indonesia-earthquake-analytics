@@ -2,7 +2,7 @@
 
 > Dashboard interaktif aktivitas gempa bumi Indonesia selama 365 hari terakhir, dihitung langsung dari data USGS Earthquake Catalog.
 
-🌐 Demo: **[ISI: URL Vercel, contoh https://nama-proyek.vercel.app]**
+🌐 Demo: **[https://indonesia-earthquake-analytics.vercel.app]**
 
 ## Isi Dashboard
 
