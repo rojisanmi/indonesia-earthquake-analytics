@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Indonesia Earthquake Analytics</title>
+  <meta name="description" content="Dashboard interaktif aktivitas gempa bumi Indonesia selama 365 hari terakhir berdasarkan katalog USGS.">
+
+  <!-- Font: Fraunces (judul dan angka) + Hanken Grotesk (isi), dengan fallback sistem -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Hanken+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Chart.js dari CDN (versi dikunci), lalu logika aplikasi -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="halaman" id="konten">
+
+    <!-- ===== Kepala: judul dan status data ===== -->
+    <header class="atas">
+      <h1 class="merek">Indonesia Earthquake Analytics</h1>
+      <div class="status" id="status" role="status" aria-live="polite">
+        <span class="status-titik" aria-hidden="true"></span>
+        <span id="status-teks">Memuat data dari USGS…</span>
+        <button type="button" id="btn-ulang" class="btn btn-kecil" hidden>Coba lagi</button>
+      </div>
+    </header>
+
+    <!-- ===== Hero: kalimat dinamis + rekaman seismik dari data ===== -->
+    <section class="hero" aria-label="Ringkasan rekaman seismik">
+      <p class="hero-kalimat" id="hero-kalimat">
+        <span id="h-pra">Memuat rekaman seismik Indonesia…</span><span id="h-angka"></span><span id="h-pasca"></span>
+      </p>
+      <p class="hero-sub">Jumlah, kekuatan, dan kedalaman gempa dihitung langsung dari katalog USGS, tanpa data cadangan.</p>
+
+      <div class="rekam" id="rekam">
+        <canvas id="canvas-rekam" role="img" aria-label="Rekaman seismik: setiap garis adalah satu gempa"></canvas>
+        <div class="rekam-tip" id="rekam-tip" hidden></div>
+      </div>
+      <p class="rekam-ket">Satu garis = satu gempa. Tinggi garis menunjukkan magnitudo, posisi menunjukkan waktu kejadian (UTC). Warna mengikuti kelas magnitudo.</p>
+    </section>
+
+    <!-- ===== Kontrol filter ===== -->
+    <section class="saring" aria-label="Filter data">
+      <div class="blok blok-mag">
+        <div class="blok-kepala">
+          <label for="slider-mag">Magnitudo minimum</label>
+          <output id="nilai-mag" for="slider-mag">Semua magnitudo</output>
+        </div>
+        <div class="slider">
+          <div class="hist" id="hist" aria-hidden="true"></div>
+          <input type="range" id="slider-mag" min="0" max="7" step="0.5" value="0" disabled>
+        </div>
+        <div class="hist-sumbu" aria-hidden="true"><span id="hist-min"></span><span id="hist-ket">tinggi batang = jumlah gempa</span><span id="hist-max"></span></div>
+      </div>
+
+      <fieldset class="blok blok-dalam">
+        <legend>Kedalaman</legend>
+        <div class="lapisan">
+          <label class="lapis"><input type="checkbox" value="dangkal" checked disabled><span>Dangkal<small>kurang dari 70 km</small></span></label>
+          <label class="lapis"><input type="checkbox" value="menengah" checked disabled><span>Menengah<small>70 – 300 km</small></span></label>
+          <label class="lapis"><input type="checkbox" value="dalam" checked disabled><span>Dalam<small>300 km atau lebih</small></span></label>
+        </div>
+      </fieldset>
+
+      <div class="blok blok-aksi">
+        <label class="saklar" for="toggle-legend">
+          <input type="checkbox" id="toggle-legend" checked disabled>
+          <span class="saklar-rel" aria-hidden="true"></span>
+          <span>Legend chart</span>
+        </label>
+        <div class="tombol-baris">
+          <button type="button" id="btn-reset" class="btn" disabled>Reset filter</button>
+          <button type="button" id="btn-csv" class="btn btn-isi" disabled>Unduh CSV</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== KPI ===== -->
+    <section class="ledger" aria-label="Ringkasan data">
+      <article class="kpi">
+        <h2 class="kpi-label">Total Earthquakes</h2>
+        <p class="kpi-nilai" id="kpi-total">–</p>
+        <p class="kpi-ket">kejadian valid sesuai filter</p>
+      </article>
+      <article class="kpi">
+        <h2 class="kpi-label">Largest Magnitude</h2>
+        <p class="kpi-nilai" id="kpi-maks">–</p>
+        <p class="kpi-ket" id="kpi-maks-ket">gempa terkuat pada data terpilih</p>
+      </article>
+      <article class="kpi">
+        <h2 class="kpi-label">Average Magnitude</h2>
+        <p class="kpi-nilai" id="kpi-rata">–</p>
+        <p class="kpi-ket">rata-rata semua kejadian</p>
+      </article>
+      <article class="kpi">
+        <h2 class="kpi-label">Average Depth</h2>
+        <p class="kpi-nilai" id="kpi-dalam">–</p>
+        <p class="kpi-ket">kilometer, rata-rata kedalaman</p>
+      </article>
+      <article class="kpi">
+        <h2 class="kpi-label">Strong Quakes</h2>
+        <p class="kpi-nilai" id="kpi-kuat">–</p>
+        <p class="kpi-ket">gempa magnitudo 5,0 atau lebih</p>
+      </article>
+      <article class="kpi">
+        <h2 class="kpi-label">Shallow Share</h2>
+        <p class="kpi-nilai" id="kpi-dangkal">–</p>
+        <p class="kpi-ket">gempa dangkal (kurang dari 70 km)</p>
+      </article>
+    </section>
+
+    <!-- ===== Chart ===== -->
+    <main class="grid-chart">
+      <article class="panel panel-bar">
+        <h2>Monthly Earthquake Frequency</h2>
+        <p class="panel-sub">Jumlah kejadian per bulan (UTC); bulan puncak diberi warna menyala</p>
+        <div class="kanvas"><canvas id="chart-bar" role="img" aria-label="Diagram batang jumlah gempa per bulan"></canvas></div>
+        <p class="insight" id="insight-bar"></p>
+      </article>
+
+      <article class="panel panel-donut">
+        <h2>Magnitude Distribution</h2>
+        <p class="panel-sub">Komposisi kelas magnitudo</p>
+        <div class="kanvas"><canvas id="chart-doughnut" role="img" aria-label="Diagram donat distribusi kelas magnitudo"></canvas></div>
+        <p class="insight" id="insight-doughnut"></p>
+      </article>
+
+      <article class="panel panel-line">
+        <h2>Monthly Average Magnitude</h2>
+        <p class="panel-sub">Rata-rata magnitudo per bulan</p>
+        <div class="kanvas"><canvas id="chart-line" role="img" aria-label="Diagram garis rata-rata magnitudo per bulan"></canvas></div>
+        <p class="insight" id="insight-line"></p>
+      </article>
+
+      <article class="panel panel-scatter">
+        <h2>Magnitude vs Depth</h2>
+        <p class="panel-sub">Satu titik satu gempa; semakin ke bawah, semakin dalam</p>
+        <div class="kanvas"><canvas id="chart-scatter" role="img" aria-label="Diagram sebar magnitudo terhadap kedalaman"></canvas></div>
+        <p class="insight" id="insight-scatter"></p>
+      </article>
+
+      <article class="panel panel-peta">
+        <h2>Epicenter Map</h2>
+        <p class="panel-sub">Posisi episenter menurut bujur dan lintang; ukuran titik mengikuti magnitudo</p>
+        <div class="kanvas kanvas-peta"><canvas id="chart-peta" role="img" aria-label="Sebaran episenter gempa menurut bujur dan lintang"></canvas></div>
+        <p class="insight" id="insight-peta"></p>
+      </article>
+
+      <article class="panel panel-lokasi">
+        <h2>Most Active Locations</h2>
+        <p class="panel-sub">Kota terdekat menurut deskripsi USGS</p>
+        <div class="kanvas"><canvas id="chart-lokasi" role="img" aria-label="Diagram batang lokasi dengan gempa terbanyak"></canvas></div>
+        <p class="insight" id="insight-lokasi"></p>
+      </article>
+
+      <article class="panel panel-tabel">
+        <h2>Ten Strongest Earthquakes</h2>
+        <p class="panel-sub">Sepuluh gempa terkuat pada data terpilih, dengan tautan ke halaman detail USGS</p>
+        <div class="tabel-bungkus">
+          <table class="tabel" id="tabel-kuat">
+            <thead><tr><th scope="col">Magnitudo</th><th scope="col">Waktu (UTC)</th><th scope="col">Kedalaman</th><th scope="col">Lokasi</th><th scope="col">Detail</th></tr></thead>
+            <tbody id="tbody-kuat"></tbody>
+          </table>
+        </div>
+      </article>
+    </main>
+
+    <!-- ===== Sumber data ===== -->
+    <footer class="footer">
+      <p>
+        Sumber data: <strong>USGS Earthquake Catalog</strong> —
+        <a href="https://earthquake.usgs.gov/fdsnws/event/1/" target="_blank" rel="noopener">https://earthquake.usgs.gov/fdsnws/event/1/</a>
+      </p>
+      <p id="footer-meta">Wilayah: lintang −11,5 s.d. 6,5 · bujur 94,5 s.d. 141,5.</p>
+      <p class="footer-catatan">
+        Dashboard ini menggambarkan data historis dan tidak dapat dipakai untuk memprediksi gempa.
+        Magnitudo kecil mungkin tidak tercatat lengkap di seluruh wilayah.
+      </p>
+    </footer>
+  </div>
+</body>
+</html>
