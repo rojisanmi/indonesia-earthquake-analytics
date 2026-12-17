@@ -18,7 +18,7 @@
 - **Fitur interaktif:** tooltip pada semua chart dan rekaman; slider magnitudo minimum dengan histogram; filter tiga lapisan kedalaman (dangkal < 70 km, menengah 70–300 km, dalam ≥ 300 km); toggle legend; reset filter; unduh CSV data terfilter. Status filter tersimpan di URL (`#m=5&k=dangkal`) sehingga tampilan dapat dibagikan.
 - **Animasi:** rekaman seismik tergambar bertahap, entrance chart (Chart.js), count-up pada KPI dan jumlah di kalimat utama, CSS fade-in (`@keyframes`). Semua animasi dimatikan otomatis jika perangkat meminta pengurangan gerak.
 - **Insight otomatis:** setiap chart punya ringkasan singkat yang dihitung dari data, termasuk koefisien korelasi pada scatter plot.
-- **Status data:** jumlah record valid, jumlah record yang diterima, dan waktu pengambilan ditampilkan di halaman.
+- **Status data:** jumlah gempa di Indonesia, jumlah record yang diterima, jumlah gempa di luar Indonesia yang tidak dihitung, dan waktu pengambilan ditampilkan di halaman.
 
 ## Sumber Data
 
@@ -28,6 +28,8 @@
 - Parameter: format GeoJSON · 365 hari terakhir (dihitung saat halaman dibuka) · lintang −11,5 s.d. 6,5 · bujur 94,5 s.d. 141,5 · batas 20.000 event
 
 Aturan validasi: record wajib punya ID unik, waktu valid, magnitudo berupa angka, dan koordinat valid. Duplikat dibuang. Data kosong tidak diganti angka buatan; kedalaman kosong hanya dilewati pada analisis kedalaman. Jika API gagal, dashboard menampilkan pesan error dan tombol "Coba lagi", tanpa data dummy.
+
+Filter wilayah: kotak koordinat di atas ikut memuat sebagian negara tetangga, sehingga hanya gempa dengan label lokasi USGS berakhiran "Indonesia" yang dihitung. Label ini mengikuti kota terdekat, bukan batas negara. Akibatnya, gempa berlabel laut seperti "Banda Sea" tidak ikut dihitung meskipun sebagian mungkin terjadi di perairan Indonesia.
 
 Catatan: kelas magnitudo dimulai dari 4,0 karena katalog USGS paling lengkap untuk gempa M 4 ke atas. Dashboard ini menampilkan data historis dan tidak dapat dipakai untuk memprediksi gempa. Bulan dihitung berdasarkan UTC, sehingga bulan pertama dan terakhir bisa tidak penuh.
 

@@ -103,6 +103,10 @@ function namaLokasi(tempat) {
   return tempat.replace(/^\d+(\.\d+)?\s*km\s+[NSEW]{1,3}\s+of\s+/i, '').replace(/,\s*Indonesia$/i, '').trim();
 }
 
+// Kotak koordinat ikut memuat wilayah negara tetangga, jadi gempa disaring lewat label lokasi USGS.
+// Label mengikuti kota terdekat, bukan batas negara; label laut seperti "Banda Sea" tidak ikut.
+const diIndonesia = (tempat) => /,\s*Indonesia$/i.test(tempat || '');
+
 function kelasLapisan(km) {
   if (km === null) return null;
   const l = LAPISAN.find((x) => km >= x.min && km < x.max);
@@ -164,7 +168,7 @@ async function ambilData() {
 function bersihkan(fitur) {
   const sudahAda = new Set();
   const hasil = [];
-  let duplikat = 0, tidakValid = 0;
+  let duplikat = 0, tidakValid = 0, luarWilayah = 0;
 
   for (const f of fitur) {
     const p = f.properties || {};
@@ -176,6 +180,7 @@ function bersihkan(fitur) {
     }
     if (sudahAda.has(f.id)) { duplikat++; continue; }
     sudahAda.add(f.id);
+    if (!diIndonesia(p.place)) { luarWilayah++; continue; }
 
     hasil.push({
       id: f.id,
@@ -184,13 +189,13 @@ function bersihkan(fitur) {
       lon: c[0],
       lat: c[1],
       kedalaman: adalahAngka(c[2]) ? c[2] : null, // kedalaman kosong hanya dilewati di analisis kedalaman
-      tempat: p.place || 'Lokasi tidak tercatat',
+      tempat: p.place,
       url: typeof p.url === 'string' && p.url.startsWith(CONFIG.urlUsgs) ? p.url : null,
       ok: true,
     });
   }
   hasil.sort((a, b) => a.waktu - b.waktu);
-  return { hasil, duplikat, tidakValid };
+  return { hasil, duplikat, tidakValid, luarWilayah };
 }
 
 /* ---------- Filter ---------- */
@@ -256,7 +261,7 @@ function hitungKPI(data) {
   if (!data.length) return null;
   let kuat = null, jml = 0, jmlDalam = 0, nDalam = 0, nDangkal = 0, kuatN = 0;
   for (const d of data) {
-    if (!kuat || d.mag > kuat.mag) kuat = d;
+    if (!kuat || d.mag >= kuat.mag) kuat = d; // magnitudo sama: ambil yang terbaru, seperti urutan tabel
     jml += d.mag;
     if (d.mag >= 5) kuatN++;
     if (d.kedalaman !== null) {
@@ -325,7 +330,7 @@ function perbaruiHero(kpi, f) {
   }
   el.hPra.textContent = `Dalam ${CONFIG.hari} hari terakhir, `;
   animasiAngka(el.hAngka, kpi.total, 0);
-  el.hPasca.textContent = ` gempa${ket ? ' dengan ' + ket : ''} terekam di Indonesia dan sekitarnya.`;
+  el.hPasca.textContent = ` gempa${ket ? ' dengan ' + ket : ''} terekam di Indonesia.`;
 }
 
 /* ---------- Insight otomatis ---------- */
@@ -802,7 +807,7 @@ async function muat() {
     }
 
     const { fitur, waktuAmbil } = await ambilData();
-    const { hasil, duplikat, tidakValid } = bersihkan(fitur);
+    const { hasil, duplikat, tidakValid, luarWilayah } = bersihkan(fitur);
 
     if (hasil.length < CONFIG.minValid) {
       throw new Error(`Hanya ${hasil.length} record valid dari USGS; analisis butuh minimal ${CONFIG.minValid}.`);
@@ -821,9 +826,10 @@ async function muat() {
     if (pertama) animasiRekam();
 
     const waktu = waktuAmbil.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
-    setStatus('siap', `${fmt(hasil.length)} record valid dimuat dari ${fmt(fitur.length)} yang diterima · diambil ${waktu}`);
+    setStatus('siap', `${fmt(hasil.length)} gempa di Indonesia dari ${fmt(fitur.length)} record yang diterima · diambil ${waktu}`);
     el.footerMeta.textContent =
       `Wilayah: lintang −11,5 s.d. 6,5 · bujur 94,5 s.d. 141,5 · ${CONFIG.hari} hari terakhir · `
+      + `${fmt(luarWilayah)} gempa di luar Indonesia tidak dihitung (menurut label lokasi USGS, yaitu kota terdekat) · `
       + `${fmt(duplikat + tidakValid)} record dibuang (tanpa magnitudo, waktu, atau koordinat valid, atau duplikat) · bulan dihitung berdasarkan UTC.`
       + (fitur.length >= CONFIG.limit
         ? ` Hasil mencapai batas ${fmt(CONFIG.limit)} event, sehingga data terlama mungkin terpotong.`
