@@ -45,7 +45,7 @@ Perlu koneksi internet karena data diambil dari USGS dan Chart.js dimuat dari CD
 ## Struktur Proyek
 
 ```
-my-dashboard/
+indonesia-earthquake-analytics/
 ├── index.html   ← struktur halaman
 ├── style.css    ← tema, layout responsif, animasi CSS
 ├── app.js       ← ambil data, validasi, agregasi, KPI, chart, filter, insight

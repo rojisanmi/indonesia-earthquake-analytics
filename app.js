@@ -376,7 +376,9 @@ function insightScatter(titik) {
   if (r === null) return 'Magnitudo atau kedalaman tidak bervariasi, sehingga pola tidak dapat dihitung.';
   const k = Math.abs(r);
   const kekuatan = k < 0.1 ? 'sangat lemah' : k < 0.3 ? 'lemah' : k < 0.5 ? 'sedang' : 'kuat';
-  return `Korelasi magnitudo dan kedalaman ${kekuatan} (r = ${fmt(r, 2)}, ${r > 0 ? 'positif' : 'negatif'}) `
+  const rTampil = k < 0.005 ? 0 : r;
+  const arah = k < 0.005 ? 'mendekati nol' : (r > 0 ? 'positif' : 'negatif');
+  return `Korelasi magnitudo dan kedalaman ${kekuatan} (r = ${fmt(rTampil, 2)}, ${arah}) `
     + `dari ${fmt(titik.length)} gempa. Ini asosiasi visual, bukan bukti sebab-akibat.`;
 }
 
@@ -417,6 +419,8 @@ function siapkanSlider() {
   el.histMax.textContent = `M ${fmt(hi)}`;
   el.hist.innerHTML = '';
   const nBin = (hi - lo) * 2;
+  // Rentang slider adalah [lo, hi - 0.5], sehingga berhenti di batas kiri bin terakhir
+  el.slider.style.setProperty('--rentang', `${((nBin - 1) / nBin) * 100}%`);
   for (let i = 0; i < nBin; i++) el.hist.appendChild(document.createElement('span'));
 }
 
@@ -471,8 +475,9 @@ function gambarRekam() {
     const t = Date.UTC(Math.floor(k / 12), k % 12, 1);
     if (t < jendela.mulai || urut % lompat) continue;
     const x = xDari(t);
+    const teks = k % 12 === 0 ? `${BULAN[0]} ${Math.floor(k / 12)}` : BULAN[k % 12];
     g.fillRect(Math.round(x), h - bawah + 2, 1, 5);
-    g.fillText(k % 12 === 0 ? `${BULAN[0]} ${Math.floor(k / 12)}` : BULAN[k % 12], x + 4, h - 4);
+    if (x + 4 + g.measureText(teks).width <= w) g.fillText(teks, x + 4, h - 4);
   }
 
   // garis gempa: redup (tersaring) -> kelas kecil -> kelas besar
@@ -837,7 +842,7 @@ async function muat() {
     setStatus('siap', `${fmt(hasil.length)} gempa di Indonesia dari ${fmt(fitur.length)} record yang diterima · diambil ${waktu}`);
     el.footerMeta.textContent =
       `Wilayah: lintang −11,5 s.d. 6,5 · bujur 94,5 s.d. 141,5 · ${CONFIG.hari} hari terakhir · `
-      + `${fmt(luarWilayah)} gempa di luar Indonesia tidak dihitung (menurut label lokasi USGS, yaitu kota terdekat) · `
+      + `${fmt(luarWilayah)} gempa di luar Indonesia tidak dihitung (menurut label lokasi USGS: kota terdekat dan laut Indonesia) · `
       + `${fmt(duplikat + tidakValid)} record dibuang (tanpa magnitudo, waktu, atau koordinat valid, atau duplikat) · bulan dihitung berdasarkan UTC.`
       + (fitur.length >= CONFIG.limit
         ? ` Hasil mencapai batas ${fmt(CONFIG.limit)} event, sehingga data terlama mungkin terpotong.`
