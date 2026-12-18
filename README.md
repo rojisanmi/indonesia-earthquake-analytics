@@ -2,7 +2,7 @@
 
 > Dashboard interaktif aktivitas gempa bumi Indonesia selama 365 hari terakhir, dihitung langsung dari data USGS Earthquake Catalog.
 
-🌐 Demo: **[https://indonesia-earthquake-analytics.vercel.app]**
+🌐 Demo: **<https://indonesia-earthquake-analytics.vercel.app>**
 
 ## Isi Dashboard
 
@@ -29,7 +29,7 @@
 
 Aturan validasi: record wajib punya ID unik, waktu valid, magnitudo berupa angka, dan koordinat valid. Duplikat dibuang. Data kosong tidak diganti angka buatan; kedalaman kosong hanya dilewati pada analisis kedalaman. Jika API gagal, dashboard menampilkan pesan error dan tombol "Coba lagi", tanpa data dummy.
 
-Filter wilayah: kotak koordinat di atas ikut memuat sebagian negara tetangga, sehingga hanya gempa dengan label lokasi USGS berakhiran "Indonesia" yang dihitung. Label ini mengikuti kota terdekat, bukan batas negara. Akibatnya, gempa berlabel laut seperti "Banda Sea" tidak ikut dihitung meskipun sebagian mungkin terjadi di perairan Indonesia.
+Filter wilayah: kotak koordinat di atas ikut memuat sebagian negara tetangga, sehingga hanya gempa dengan label lokasi USGS berakhiran "Indonesia", ditambah label laut yang seluruhnya berada di perairan Indonesia (Banda, Maluku, Flores, Jawa, Sawu, Bali, Seram, Halmahera), yang dihitung. Label ini mengikuti kota terdekat, bukan batas negara. Akibatnya, gempa berlabel laut perbatasan (Arafura, Timor, Sulawesi/Celebes) atau berlabel kota negara tetangga (misalnya "… km S of Vanimo, Papua New Guinea") tidak ikut dihitung, meskipun sebagian mungkin terjadi di wilayah Indonesia.
 
 Catatan: kelas magnitudo dimulai dari 4,0 karena katalog USGS paling lengkap untuk gempa M 4 ke atas. Dashboard ini menampilkan data historis dan tidak dapat dipakai untuk memprediksi gempa. Bulan dihitung berdasarkan UTC, sehingga bulan pertama dan terakhir bisa tidak penuh.
 

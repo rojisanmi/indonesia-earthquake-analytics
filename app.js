@@ -104,8 +104,14 @@ function namaLokasi(tempat) {
 }
 
 // Kotak koordinat ikut memuat wilayah negara tetangga, jadi gempa disaring lewat label lokasi USGS.
-// Label mengikuti kota terdekat, bukan batas negara; label laut seperti "Banda Sea" tidak ikut.
-const diIndonesia = (tempat) => /,\s*Indonesia$/i.test(tempat || '');
+// Label mengikuti kota terdekat, bukan batas negara. Label laut yang seluruhnya berada di perairan
+// Indonesia (mis. "Banda Sea") ikut dihitung; laut yang dibagi dengan negara lain (Arafura, Timor,
+// Celebes) tidak, karena dari labelnya saja tidak bisa dipastikan masuk wilayah mana.
+const LAUT_INDONESIA = /^(Banda|Molucca|Flores|Java|Savu|Bali|Seram|Ceram|Halmahera) Sea$/i;
+const diIndonesia = (tempat) => {
+  const t = (tempat || '').trim();
+  return /,\s*Indonesia$/i.test(t) || LAUT_INDONESIA.test(t);
+};
 
 function kelasLapisan(km) {
   if (km === null) return null;
@@ -603,6 +609,7 @@ function buatChart() {
     }] },
     options: {
       responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'nearest', intersect: true }, // satu tooltip = satu gempa (titik banyak yang bertumpuk)
       scales: { x: { title: judulSumbu('Magnitudo') }, y: { reverse: true, min: 0, title: judulSumbu('Kedalaman (km)') } },
       plugins: { legend: opsiLegend(), tooltip: { callbacks: {
         title: (it) => `M ${fmt(it[0].parsed.x, 1)} · ${fmt(it[0].parsed.y, 0)} km`,
@@ -622,6 +629,7 @@ function buatChart() {
     }] },
     options: {
       responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'nearest', intersect: true }, // satu tooltip = satu gempa
       scales: {
         x: { min: CONFIG.bbox.minlongitude, max: CONFIG.bbox.maxlongitude, ...tandaSumbu([100, 110, 120, 130, 140]),
           ticks: { callback: (v) => `${v}° BT` } },
@@ -810,7 +818,7 @@ async function muat() {
     const { hasil, duplikat, tidakValid, luarWilayah } = bersihkan(fitur);
 
     if (hasil.length < CONFIG.minValid) {
-      throw new Error(`Hanya ${hasil.length} record valid dari USGS; analisis butuh minimal ${CONFIG.minValid}.`);
+      throw new Error(`Hanya ${hasil.length} gempa valid di Indonesia dari ${fitur.length} record USGS; analisis butuh minimal ${CONFIG.minValid}.`);
     }
 
     semuaData = hasil;
